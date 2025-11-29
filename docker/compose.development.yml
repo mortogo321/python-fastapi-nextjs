@@ -1,0 +1,54 @@
+name: fastapi-nextjs-demo
+
+services:
+  db:
+    image: postgres:alpine
+    env_file:
+      - ../api/.env.development
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+      target: development
+    env_file:
+      - ../api/.env.development
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../api:/app
+      - /app/.venv
+      - ../api/.env.development:/app/.env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      target: development
+      args:
+        ENV_FILE: development
+        PORT: 3000
+    env_file:
+      - ../web/.env.development
+    ports:
+      - "3000:3000"
+    volumes:
+      - ../web/src:/app/src:cached
+      - ../web/.env.development:/app/.env
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

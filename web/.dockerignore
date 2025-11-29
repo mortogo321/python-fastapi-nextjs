@@ -1,0 +1,40 @@
+# Git
+.git
+.gitignore
+
+# Node
+node_modules
+.next
+out
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.yarn/cache
+.yarn/unplugged
+.yarn/install-state.gz
+.pnp.*
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.development
+!.env.production
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Tests
+__tests__
+*.test.*
+*.spec.*
+coverage
+
+# Misc
+*.md
+*.log
+.DS_Store
+Thumbs.db

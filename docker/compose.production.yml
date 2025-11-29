@@ -1,0 +1,78 @@
+name: fastapi-nextjs-demo
+
+services:
+  db:
+    image: postgres:alpine
+    env_file:
+      - ../api/.env.production
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - internal
+
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+      target: production
+    env_file:
+      - ../api/.env.production
+    volumes:
+      - ../api/.env.production:/app/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - internal
+      - external
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      target: production
+    env_file:
+      - ../web/.env.production
+    volumes:
+      - ../web/.env.production:/app/.env:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - external
+
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+    networks:
+      - external
+
+volumes:
+  postgres_data:
+
+networks:
+  internal:
+    driver: bridge
+  external:
+    driver: bridge
